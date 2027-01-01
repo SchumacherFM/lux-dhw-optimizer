@@ -1,0 +1,30 @@
+# Podman Quadlet unit. Copy to ~/.config/containers/systemd/ (rootless) or
+# /etc/containers/systemd/ (rootful), then: systemctl --user daemon-reload &&
+# systemctl --user start lux-dhw-optimizer
+[Unit]
+Description=Luxtronik DHW optimizer (evcc tariff + solar surplus)
+After=network-online.target
+
+[Container]
+Image=localhost/lux-dhw-optimizer:latest
+ContainerName=lux-dhw-optimizer
+# Same network as the evcc container so http://evcc:7070 resolves.
+Network=evcc
+Environment=LUX_HOST=192.168.1.50
+Environment=LUX_PORT=502
+Environment=EVCC_URL=http://evcc:7070
+Environment=TZ=Europe/Zurich
+# Dry run is the default. Uncomment to let the program write to the heat pump.
+#Environment=DRY_RUN=false
+PublishPort=127.0.0.1:8080:8080
+HealthCmd=/lux-dhw-optimizer healthcheck
+HealthInterval=60s
+# Time for the shutdown handler to reset DHW to automatic.
+StopTimeout=30
+
+[Service]
+Restart=always
+TimeoutStopSec=40
+
+[Install]
+WantedBy=default.target
