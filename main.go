@@ -35,7 +35,7 @@ func main() {
 	if cfg.Debug {
 		level = slog.LevelDebug
 	}
-	log := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: level}))
+	log := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: level}))
 	if err != nil {
 		log.Error("invalid configuration", "err", err)
 		os.Exit(2)
