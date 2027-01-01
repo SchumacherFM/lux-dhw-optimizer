@@ -62,7 +62,7 @@ func loadConfig() (Config, error) {
 		TariffRefresh:   e.dur("TARIFF_REFRESH", 15*time.Minute),
 		WindowDuration:  e.dur("WINDOW_DURATION", 4*time.Hour),
 		PlanHorizon:     e.dur("PLAN_HORIZON", 24*time.Hour),
-		MinWindowGap:    e.dur("MIN_WINDOW_GAP", 12*time.Hour),
+		MinWindowGap:    e.dur("MIN_WINDOW_GAP", 8*time.Hour),
 		PreferredHour:   e.float("PREFERRED_HOUR", 14),
 		PriceTieEpsilon: e.float("PRICE_TIE_EPSILON", 0.002),
 

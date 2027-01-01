@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"time"
 )
 
@@ -54,7 +55,10 @@ func (e *evccClient) get(ctx context.Context, path string, v any) error {
 	return json.NewDecoder(resp.Body).Decode(v)
 }
 
-func (e *evccClient) GridTariff(ctx context.Context) ([]Rate, error) {
+// GridTariff returns the grid tariff slots overlapping [from, to). evcc has
+// no query parameter to limit the range and returns all upcoming rates
+// (often several days), so the filtering happens here.
+func (e *evccClient) GridTariff(ctx context.Context, from, to time.Time) ([]Rate, error) {
 	// Older evcc versions wrap responses in {"result": ...}.
 	var body struct {
 		Rates  []Rate `json:"rates"`
@@ -68,7 +72,9 @@ func (e *evccClient) GridTariff(ctx context.Context) ([]Rate, error) {
 	if len(body.Rates) == 0 && body.Result != nil {
 		body.Rates = body.Result.Rates
 	}
-	return body.Rates, nil
+	return slices.DeleteFunc(body.Rates, func(r Rate) bool {
+		return !r.End.After(from) || !r.Start.Before(to)
+	}), nil
 }
 
 func (e *evccClient) State(ctx context.Context) (SiteState, error) {

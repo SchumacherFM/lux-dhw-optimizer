@@ -123,7 +123,12 @@ func TestEvccClient(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/api/tariff/grid":
-			io.WriteString(w, `{"rates":[{"start":"2027-01-01T16:00:00+01:00","end":"2027-01-01T16:15:00+01:00","value":0.29}]}`)
+			io.WriteString(w, `{"rates":[
+				{"start":"2027-01-01T15:45:00+01:00","end":"2027-01-01T16:00:00+01:00","value":0.10},
+				{"start":"2027-01-01T16:00:00+01:00","end":"2027-01-01T16:15:00+01:00","value":0.29},
+				{"start":"2027-01-02T15:45:00+01:00","end":"2027-01-02T16:00:00+01:00","value":0.31},
+				{"start":"2027-01-02T16:00:00+01:00","end":"2027-01-02T16:15:00+01:00","value":0.32},
+				{"start":"2027-01-05T12:00:00+01:00","end":"2027-01-05T12:15:00+01:00","value":0.33}]}`)
 		case "/api/state":
 			io.WriteString(w, `{"grid":{"power":-1834.5},"battery":{"soc":64,"capacity":24,"devices":[{}]}}`)
 		default:
@@ -132,8 +137,11 @@ func TestEvccClient(t *testing.T) {
 	}))
 	defer srv.Close()
 	e := newEvccClient(Config{EvccURL: srv.URL, EvccTimeout: time.Second})
-	rates, err := e.GridTariff(t.Context())
-	if err != nil || len(rates) != 1 || rates[0].Value != 0.29 || rates[0].End.Sub(rates[0].Start) != 15*time.Minute {
+	// 16:05: the slot ending at 16:00 is past, the one starting 24h later is out of range.
+	now := time.Date(2027, 1, 1, 16, 5, 0, 0, zurich)
+	rates, err := e.GridTariff(t.Context(), now, now.Add(24*time.Hour))
+	if err != nil || len(rates) != 3 || rates[0].Value != 0.29 || rates[1].Value != 0.31 || rates[2].Value != 0.32 ||
+		rates[0].End.Sub(rates[0].Start) != 15*time.Minute {
 		t.Fatalf("rates %+v %v", rates, err)
 	}
 	s, err := e.State(t.Context())

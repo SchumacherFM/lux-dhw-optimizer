@@ -55,8 +55,8 @@ func main() {
 	} else {
 		log.Info("heat pump connected", "firmware", v, "note", "lock_hot_water needs firmware >= 3.92.0")
 	}
-	log.Info("started", "evcc", cfg.EvccURL, "lux", app.hp.mb.addr, "window", cfg.WindowDuration,
-		"surplusW", cfg.SurplusMinPower, "surplusFor", cfg.SurplusMinDuration, "minSoc", cfg.SurplusMinSoc,
+	log.Info("started", "evcc", cfg.EvccURL, "lux", app.hp.mb.addr, "window", cfg.WindowDuration.String(),
+		"surplusW", cfg.SurplusMinPower, "surplusFor", cfg.SurplusMinDuration.String(), "minSoc", cfg.SurplusMinSoc,
 		"dhwMinTemp", cfg.DhwMinTemp, "dryRun", cfg.DryRun)
 
 	app.run(ctx)
@@ -141,7 +141,7 @@ func (a *app) tick(ctx context.Context, now time.Time) {
 	if now.Sub(a.tariffAttempt) >= a.cfg.TariffRefresh ||
 		(a.tariffErr != nil && now.Sub(a.tariffAttempt) >= time.Minute) {
 		a.tariffAttempt = now
-		rates, err := a.evcc.GridTariff(ctx)
+		rates, err := a.evcc.GridTariff(ctx, now, now.Add(a.cfg.PlanHorizon))
 		a.tariffErr = err
 		switch {
 		case err != nil:
@@ -151,7 +151,7 @@ func (a *app) tick(ctx context.Context, now time.Time) {
 			a.log.Warn("evcc returned no grid tariff rates")
 		default:
 			a.rates, a.tariffOK = rates, now
-			a.log.Debug("tariff updated", "slots", len(rates), "from", rates[0].Start, "to", rates[len(rates)-1].End)
+			a.log.Debug("tariff updated", "slots", len(rates), "from", logTime(rates[0].Start), "to", logTime(rates[len(rates)-1].End))
 		}
 	}
 	if a.tariffErr != nil {
@@ -160,8 +160,8 @@ func (a *app) tick(ctx context.Context, now time.Time) {
 
 	if a.plan.Update(now, a.rates) {
 		p := a.plan.plan
-		a.log.Info("planned cheapest DHW window", "start", p.Start.In(time.Local).Format(time.DateTime),
-			"end", p.End.In(time.Local).Format(time.DateTime), "avgPrice", p.AvgPrice)
+		a.log.Info("planned cheapest DHW window", "start", logTime(p.Start), "end", logTime(p.End),
+			"avgPrice", p.AvgPrice)
 	}
 	st.Plan = a.plan.plan
 	st.WindowOn = a.plan.Active(now)
@@ -228,6 +228,12 @@ func (a *app) tick(ctx context.Context, now time.Time) {
 		}
 	}
 	a.publish(st, true)
+}
+
+// logTime formats all timestamps in log attributes the same way: local
+// time (TZ) as "2006-01-02 15:04:05".
+func logTime(t time.Time) string {
+	return t.In(time.Local).Format(time.DateTime)
 }
 
 func lockValue(locked bool) int {

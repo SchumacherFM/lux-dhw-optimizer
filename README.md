@@ -67,8 +67,8 @@ retries for up to 7 s.
 | `POLL_INTERVAL` | `30s` | |
 | `TARIFF_REFRESH` | `15m` | |
 | `WINDOW_DURATION` | `4h` | |
-| `PLAN_HORIZON` | `24h` | how far ahead a window may be planned |
-| `MIN_WINDOW_GAP` | `12h` | minimum time between two windows |
+| `PLAN_HORIZON` | `24h` | how far ahead a window may be planned; tariff slots beyond it are dropped |
+| `MIN_WINDOW_GAP` | `8h` | minimum time between two windows |
 | `PREFERRED_HOUR` | `14` | tie-break, local time (`TZ`) |
 | `PRICE_TIE_EPSILON` | `0.002` | currency/kWh |
 | `SURPLUS_MIN_POWER` | `1500` | W of grid export |
