@@ -103,7 +103,11 @@ actual one.
 ## Build & run with Podman
 
 ```sh
-podman build -t lux-dhw-optimizer -f Containerfile .
+podman build --format docker -t lux-dhw-optimizer -f Containerfile .
+
+# multi-arch (the build stage cross-compiles, no QEMU needed):
+podman build --format docker --platform linux/amd64,linux/arm64 \
+  --manifest lux-dhw-optimizer -f Containerfile .
 
 # first try without writing anything (dry run is the default):
 podman run --rm --network evcc -e LUX_HOST=192.168.1.50 lux-dhw-optimizer
